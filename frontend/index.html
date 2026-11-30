@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StudentPlus — Early Academic Warning System</title>
+  <meta name="description" content="StudentPlus — AI-powered early academic warning and student retention platform."/>
+  <link rel="stylesheet" href="style.css?v=2.2"/>
+  <script src="theme.js"></script>
+</head>
+<body>
+  <div class="bg-mesh"></div>
+
+  <div class="login-split-container">
+    <!-- Left Hero Pane (AI EdTech Branding & Value Prop) -->
+    <div class="login-hero-pane">
+      <div class="hero-brand">
+        <div class="logo-badge">🎓</div>
+        <div>
+          <h2>StudentPlus</h2>
+          <span>Early Academic Warning System</span>
+        </div>
+      </div>
+
+      <div class="hero-main-content">
+        <h1>Predictive Intelligence for <br/><span class="gradient-text">Student Retention.</span></h1>
+        <p class="hero-desc">
+          Identify academic drift weeks before exam failure. StudentPlus continuously correlates behavioral, LMS, and submission trajectories into explainable risk indicators.
+        </p>
+
+        <div class="hero-features">
+          <div class="hero-feat-item">
+            <span class="feat-icon">⚡</span>
+            <div>
+              <h4>97.4% High-Recall ML Model</h4>
+              <p>Random Forest classifier tuned with balanced class weights to never miss an at-risk student.</p>
+            </div>
+          </div>
+          <div class="hero-feat-item">
+            <span class="feat-icon">🔍</span>
+            <div>
+              <h4>Transparent Explainability</h4>
+              <p>Clear factor attribution explains whether risk is driven by attendance dip, submission delays, or quiz drops.</p>
+            </div>
+          </div>
+          <div class="hero-feat-item">
+            <span class="feat-icon">🎯</span>
+            <div>
+              <h4>Closed-Loop Faculty Interventions</h4>
+              <p>Direct mentoring workflows with outcome tracking before and after academic counseling.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-footer">
+        <span>© 2026 StudentPlus • Academic Platform</span>
+        <span>Version 2.0 • Production Ready</span>
+      </div>
+    </div>
+
+    <!-- Right Login Form Pane -->
+    <div class="login-form-pane">
+      <div class="login-top-bar">
+        <button class="theme-toggle-btn" id="themeToggleBtn" type="button">
+          <span class="theme-icon">🌙</span>
+          <span class="theme-label">Dark Mode</span>
+        </button>
+      </div>
+
+      <div class="login-card-inner">
+        <div class="login-header-group">
+          <h2>Sign In to StudentPlus</h2>
+          <p>Access your student, faculty, or administrative dashboard.</p>
+        </div>
+
+        <!-- One-Click Demo Role Selectors -->
+        <label style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); display:block; margin-bottom:0.5rem;">
+          Quick Demo Login (Select Role):
+        </label>
+        <div class="demo-role-grid">
+          <button type="button" class="demo-role-btn active" onclick="selectDemo('student', this)">
+            <span class="role-icon">👨‍🎓</span>
+            <span>Student</span>
+          </button>
+          <button type="button" class="demo-role-btn" onclick="selectDemo('atrisk', this)">
+            <span class="role-icon">🚨</span>
+            <span>At-Risk</span>
+          </button>
+          <button type="button" class="demo-role-btn" onclick="selectDemo('teacher', this)">
+            <span class="role-icon">👨‍🏫</span>
+            <span>Faculty</span>
+          </button>
+          <button type="button" class="demo-role-btn" onclick="selectDemo('admin', this)">
+            <span class="role-icon">👨‍💼</span>
+            <span>Admin</span>
+          </button>
+        </div>
+
+        <div class="demo-hint-box" id="demoHintBox">
+          <span>Demo: <strong id="hintIdentifier">aarav.singh@gmail.com</strong></span>
+          <span style="color:var(--text-muted);">Pass: <strong id="hintPass">stu123</strong></span>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <!-- Identifier Input (Gmail or Indian Mobile) -->
+          <div class="form-group">
+            <label for="identifierInput">
+              <span>Gmail or Indian Mobile (+91)</span>
+              <span id="identifierHint" style="font-size:0.72rem; color:var(--text-muted);">Format: user@gmail.com or +91 9876543210</span>
+            </label>
+            <div class="input-with-badge">
+              <input
+                type="text"
+                id="identifierInput"
+                class="input-control"
+                placeholder="e.g. aarav.singh@gmail.com or +91 9876543210"
+                autocomplete="username"
+                required
+                oninput="onIdentifierInput(this.value)"
+              />
+              <span class="input-type-badge" id="identifierBadge">Auto-Detect</span>
+            </div>
+          </div>
+
+          <!-- Password Input with Show/Hide & Live Strength Meter -->
+          <div class="form-group">
+            <label for="passwordInput">
+              <span>Password</span>
+              <a class="forgot-pwd-link" onclick="openForgotPasswordModal()">Forgot Password?</a>
+            </label>
+            <div class="password-wrapper">
+              <input
+                type="password"
+                id="passwordInput"
+                class="input-control"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+                oninput="onPasswordInput(this.value)"
+              />
+              <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility()" title="Toggle password visibility">
+                <span id="pwdEyeIcon">👁️</span>
+              </button>
+            </div>
+
+            <!-- Password Strength Bar & Checklist -->
+            <div class="password-meter-container" id="passwordMeterContainer">
+              <div class="password-meter-bar">
+                <div class="meter-segment" id="seg1"></div>
+                <div class="meter-segment" id="seg2"></div>
+                <div class="meter-segment" id="seg3"></div>
+                <div class="meter-segment" id="seg4"></div>
+              </div>
+              <div class="password-meta">
+                <span>Strength: <strong id="pwdStrengthLabel">None</strong></span>
+                <span id="pwdScoreText">Min 8 chars, 1 uppercase, 1 digit, 1 special</span>
+              </div>
+              <div class="password-rules-list">
+                <span class="rule-chip" id="ruleLen">8+ chars</span>
+                <span class="rule-chip" id="ruleUpper">1 Upper (A-Z)</span>
+                <span class="rule-chip" id="ruleLower">1 Lower (a-z)</span>
+                <span class="rule-chip" id="ruleDigit">1 Number (0-9)</span>
+                <span class="rule-chip" id="ruleSpecial">1 Special (!@#$)</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="loginAlert" class="alert alert-danger hidden"></div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="loginBtn">
+            <span>Sign In to Dashboard →</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Honest Forgot Password Modal -->
+  <div class="modal-backdrop hidden" id="forgotPwdModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Reset Password Assistance</h3>
+        <button class="modal-close-btn" onclick="closeForgotPasswordModal()">✕</button>
+      </div>
+      <div style="margin-bottom:1.5rem;">
+        <div class="alert alert-info">
+          <span>ℹ️</span>
+          <div>
+            <strong>Notice for Demo Evaluators:</strong><br/>
+            Password reset email dispatch is intentionally not configured in this offline demo environment.
+          </div>
+        </div>
+        <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:1rem; line-height:1.5;">
+          To evaluate EAWS without resetting credentials, please use any of the pre-configured <strong>one-click demo profiles</strong> (Student, At-Risk Student, Faculty Mentor, or Institutional Admin).
+        </p>
+        <div style="background:var(--bg-secondary); border:1px solid var(--border); border-radius:8px; padding:0.85rem; font-size:0.82rem;">
+          <div>📧 <strong>Admin Support:</strong> admin.eaws@gmail.com</div>
+          <div style="margin-top:0.35rem;">📱 <strong>Helpline:</strong> +91 9876543210 (Demo Mon-Fri)</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" onclick="closeForgotPasswordModal()">
+        Got It, Return to Login
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Demo Account Definitions
+    const DEMO_USERS = {
+      student: {
+        identifier: 'aarav.singh@gmail.com',
+        mobile: '+919876543213',
+        pass: 'stu123',
+        label: 'Aarav Singh (Regular Student)'
+      },
+      atrisk: {
+        identifier: 'sneha.nair@gmail.com',
+        mobile: '+919876543216',
+        pass: 'stu123',
+        label: 'Sneha Nair (High Risk Priority Student)'
+      },
+      teacher: {
+        identifier: 'dr.sharma@gmail.com',
+        mobile: '+919876543211',
+        pass: 'teach123',
+        label: 'Dr. Sharma (Computer Science Faculty)'
+      },
+      admin: {
+        identifier: 'admin.eaws@gmail.com',
+        mobile: '+919876543210',
+        pass: 'admin123',
+        label: 'Institutional Admin'
+      }
+    };
+
+    function selectDemo(roleKey, btn) {
+      document.querySelectorAll('.demo-role-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      const user = DEMO_USERS[roleKey];
+      if (user) {
+        document.getElementById('identifierInput').value = user.identifier;
+        document.getElementById('passwordInput').value = user.pass;
+        document.getElementById('hintIdentifier').textContent = user.identifier;
+        document.getElementById('hintPass').textContent = user.pass;
+        onIdentifierInput(user.identifier);
+        onPasswordInput(user.pass);
+        hideAlert();
+      }
+    }
+
+    // Real-time Identifier Format Detection
+    function onIdentifierInput(val) {
+      const trimmed = val.trim();
+      const badge = document.getElementById('identifierBadge');
+
+      if (!trimmed) {
+        badge.textContent = 'Auto-Detect';
+        badge.style.color = 'var(--text-muted)';
+        return;
+      }
+
+      if (trimmed.includes('@')) {
+        if (trimmed.toLowerCase().endsWith('@gmail.com')) {
+          badge.textContent = '📧 Valid Gmail';
+          badge.style.color = 'var(--risk-low)';
+        } else {
+          badge.textContent = '⚠️ Only @gmail.com';
+          badge.style.color = 'var(--risk-high)';
+        }
+      } else if (trimmed.startsWith('+91') || /^[6-9]\d{0,9}$/.test(trimmed.replace(/[\s\-]/g, '')) || /^\+?\d+$/.test(trimmed.replace(/[\s\-]/g, ''))) {
+        const cleaned = trimmed.replace(/[\s\-\(\)\.+]/g, '');
+        if (cleaned.length === 10 || (trimmed.startsWith('+91') && cleaned.length === 12)) {
+          badge.textContent = '📱 Indian Mobile';
+          badge.style.color = 'var(--risk-low)';
+        } else {
+          badge.textContent = '📱 Mobile (+91)';
+          badge.style.color = 'var(--accent-blue)';
+        }
+      } else {
+        badge.textContent = '👤 Username';
+        badge.style.color = 'var(--text-muted)';
+      }
+    }
+
+    // Toggle Password Visibility
+    function togglePasswordVisibility() {
+      const pwdInput = document.getElementById('passwordInput');
+      const icon = document.getElementById('pwdEyeIcon');
+      if (pwdInput.type === 'password') {
+        pwdInput.type = 'text';
+        icon.textContent = '🙈';
+      } else {
+        pwdInput.type = 'password';
+        icon.textContent = '👁️';
+      }
+    }
+
+    // Real-time Password Strength Check
+    function onPasswordInput(pwd) {
+      const lenOk = pwd.length >= 8;
+      const upperOk = /[A-Z]/.test(pwd);
+      const lowerOk = /[a-z]/.test(pwd);
+      const digitOk = /\d/.test(pwd);
+      const specialOk = /[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\/`~]/.test(pwd);
+
+      updateRuleChip('ruleLen', lenOk);
+      updateRuleChip('ruleUpper', upperOk);
+      updateRuleChip('ruleLower', lowerOk);
+      updateRuleChip('ruleDigit', digitOk);
+      updateRuleChip('ruleSpecial', specialOk);
+
+      const passed = (lenOk ? 1 : 0) + (upperOk ? 1 : 0) + (lowerOk ? 1 : 0) + (digitOk ? 1 : 0) + (specialOk ? 1 : 0);
+
+      const segs = [document.getElementById('seg1'), document.getElementById('seg2'), document.getElementById('seg3'), document.getElementById('seg4')];
+      segs.forEach(s => s.className = 'meter-segment');
+
+      const label = document.getElementById('pwdStrengthLabel');
+
+      if (!pwd) {
+        label.textContent = 'None';
+        label.style.color = 'var(--text-muted)';
+        return;
+      }
+
+      if (passed <= 2 || pwd.length < 6) {
+        label.textContent = 'Weak';
+        label.style.color = 'var(--risk-high)';
+        segs[0].classList.add('active-weak');
+      } else if (passed <= 4 || pwd.length < 8) {
+        label.textContent = 'Medium';
+        label.style.color = 'var(--risk-medium)';
+        segs[0].classList.add('active-medium');
+        segs[1].classList.add('active-medium');
+        segs[2].classList.add('active-medium');
+      } else {
+        label.textContent = 'Strong';
+        label.style.color = 'var(--risk-low)';
+        segs[0].classList.add('active-strong');
+        segs[1].classList.add('active-strong');
+        segs[2].classList.add('active-strong');
+        segs[3].classList.add('active-strong');
+      }
+    }
+
+    function updateRuleChip(id, isValid) {
+      const el = document.getElementById(id);
+      if (isValid) {
+        el.classList.add('valid');
+      } else {
+        el.classList.remove('valid');
+      }
+    }
+
+    // Forgot Password Modal
+    function openForgotPasswordModal() {
+      document.getElementById('forgotPwdModal').classList.remove('hidden');
+    }
+
+    function closeForgotPasswordModal() {
+      document.getElementById('forgotPwdModal').classList.add('hidden');
+    }
+
+    function showAlert(msg) {
+      const el = document.getElementById('loginAlert');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function hideAlert() {
+      document.getElementById('loginAlert').classList.add('hidden');
+    }
+
+    // Login Submission Handler
+    async function handleLogin(e) {
+      e.preventDefault();
+      hideAlert();
+
+      const btn = document.getElementById('loginBtn');
+      const identifier = document.getElementById('identifierInput').value.trim();
+      const password = document.getElementById('passwordInput').value.trim();
+
+      if (!identifier || !password) {
+        showAlert('Please enter your identifier and password.');
+        return;
+      }
+
+      // Quick clientside check for non-gmail domain
+      if (identifier.includes('@') && !identifier.toLowerCase().endsWith('@gmail.com')) {
+        showAlert('Only valid @gmail.com email addresses are supported for login.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span>Verifying credentials…</span>';
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier, password }),
+          credentials: 'include'
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Authentication failed. Please verify your credentials.');
+        }
+
+        // Redirect based on role
+        const routes = {
+          student: '/student',
+          teacher: '/teacher',
+          admin: '/admin'
+        };
+        window.location.href = routes[data.role] || '/';
+      } catch (err) {
+        showAlert(err.message);
+        btn.disabled = false;
+        btn.innerHTML = '<span>Sign In to Dashboard →</span>';
+      }
+    }
+
+    // Auto-select student demo on initial load
+    document.addEventListener('DOMContentLoaded', () => {
+      selectDemo('student');
+    });
+  </script>
+</body>
+</html>

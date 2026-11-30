@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StudentPlus — Student Dashboard</title>
+    <meta name="description" content="StudentPlus - AI Early Academic Warning & Student Dashboard" />
+    <link rel="stylesheet" href="style.css?v=2.2" />
+    <style>
+        .section {
+            display: none !important;
+        }
+        .section.active {
+            display: block !important;
+            animation: sectionFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+    </style>
+    <script src="theme.js"></script>
+    <script src="notifications.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div class="bg-mesh"></div>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileMenu()"></div>
+
+    <div class="layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">
+                <div>🎓 <span>StudentPlus</span></div>
+                <button type="button" class="mobile-menu-btn" onclick="toggleMobileMenu()">✕</button>
+            </div>
+            <div class="sidebar-nav-group">
+                <button type="button" class="nav-item active" data-section="overview" onclick="showSection('overview', this)">📊 Academic Overview</button>
+                <button type="button" class="nav-item" data-section="performance" onclick="showSection('performance', this)">📈 Performance Trends</button>
+                <button type="button" class="nav-item" data-section="suggestions" onclick="showSection('suggestions', this)">💡 Action Plan</button>
+                <button type="button" class="nav-item" data-section="interventions" data-section="interventions" onclick="showSection('interventions', this)">🧑‍🏫 Mentorship</button>
+                <button type="button" class="nav-item" data-section="simulator" onclick="showSection('simulator', this)">🔮 What-If Simulator</button>
+                <button type="button" class="nav-item" data-section="profile" onclick="showSection('profile', this)">👤 My Profile</button>
+            </div>
+            <div class="sidebar-bottom">
+                <button type="button" class="nav-item" onclick="logout()">🚪 Sign Out</button>
+            </div>
+        </aside>
+
+        <!-- Main Content View -->
+        <main class="content">
+            <!-- Printable Header (Visible Only on Print) -->
+            <div class="print-header">
+                <h2>🎓 StudentPlus — Academic Risk & Early Warning Report</h2>
+                <p>Confidential Institutional Performance Report • Printed: <script>document.write(new Date().toLocaleDateString())</script></p>
+            </div>
+
+            <div class="top-header">
+                <div class="header-left">
+                    <button class="mobile-menu-btn" onclick="toggleMobileMenu()">☰</button>
+                    <h2 id="pageTitle">Academic Overview</h2>
+                </div>
+                <div class="header-right-actions">
+                    <!-- Notification Bell Component -->
+                    <div class="notif-wrapper">
+                        <button class="notif-btn" id="notifBtn" type="button" onclick="StudentPlusNotifications.toggle()" title="Notifications">
+                            🔔
+                            <span class="notif-badge hidden" id="notifBadge">0</span>
+                        </button>
+                        <div class="notif-dropdown" id="notifDropdown">
+                            <div class="notif-header">
+                                <h4>🔔 Notifications</h4>
+                                <button type="button" onclick="StudentPlusNotifications.markAllRead()">Mark all read</button>
+                            </div>
+                            <ul class="notif-list" id="notifList">
+                                <li class="notif-empty">Loading notifications…</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <button class="theme-toggle-btn" type="button">
+                        <span class="theme-icon">🌙</span>
+                        <span class="theme-label">Dark Mode</span>
+                    </button>
+                    <div class="user-badge" onclick="showSection('profile', document.querySelector('.nav-item:nth-child(6)'))" title="View Profile">
+                        <div class="avatar" id="avatarInitial">S</div>
+                        <span id="userName">Loading…</span>
+                        <span class="badge badge-low" id="roleBadge">Student</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overview Section -->
+            <div class="section active" id="section-overview">
+                <!-- Action Bar with Print Report Button -->
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:0.75rem;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.15rem; font-weight:700;">Academic Status & Early Warning Index</h3>
+                        <p style="margin:0.2rem 0 0; font-size:0.84rem; color:var(--text-muted);">Calibrated weekly using 8 multi-dimensional behavioral signals</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="window.print()" style="padding:0.45rem 0.9rem; font-size:0.84rem; display:inline-flex; align-items:center; gap:0.4rem;">
+                        🖨️ Print Academic Report
+                    </button>
+                </div>
+
+                <!-- Motivation Banner -->
+                <div class="stat-card" id="motivationBanner" style="margin-bottom:1.5rem; display:flex; align-items:center; gap:1.25rem;">
+                    <div class="emoji" id="motEmoji" style="font-size:2.25rem;">⏳</div>
+                    <div class="text">
+                        <h4 id="motTitle" style="font-size:1.1rem; margin-bottom:0.25rem;">Analyzing your academic trajectory…</h4>
+                        <p id="motSub" style="font-size:0.88rem; color:var(--text-muted);">Correlating attendance records, assignment timelines, and test scores.</p>
+                    </div>
+                </div>
+
+                <!-- Academic Risk Hero Widget (Simplified 78/100 Format) -->
+                <div class="risk-hero-widget">
+                    <div class="risk-circle-wrapper">
+                        <canvas id="riskGauge" width="140" height="140"></canvas>
+                        <div class="risk-circle-content">
+                            <span class="score" id="riskScore">--</span>
+                            <span class="denominator">/ 100 Risk</span>
+                        </div>
+                    </div>
+                    <div class="risk-hero-details">
+                        <h3 id="riskCategoryHeading">
+                            <span>Academic Risk Score:</span>
+                            <span class="badge badge-low" id="riskBadge">Evaluating…</span>
+                            <span class="badge badge-low" id="trendBadge">Trend: Stable</span>
+                        </h3>
+                        <p class="summary-desc" id="riskSummaryDesc">
+                            Based on your multi-week engagement trajectory, our early warning model computes a consolidated risk index out of 100. Lower scores represent safer standing.
+                        </p>
+                        <div style="font-size:0.85rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.5rem;">
+                            🔍 Primary Influencing Factors:
+                        </div>
+                        <ul class="risk-factors-list" id="riskReasons">
+                            <li>Loading risk indicators…</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Advisory Notice -->
+                <div class="alert alert-info" style="margin-bottom:2rem;">
+                    <span>ℹ️</span>
+                    <div>
+                        <strong>Notice:</strong> Academic Risk Scores are advisory early warning indicators calculated by AI to highlight improvement areas weeks before final exams.
+                    </div>
+                </div>
+
+                <!-- Academic Health Metrics Grid -->
+                <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:1rem;">Core Academic Health Indicators</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="label">📅 Attendance</div>
+                        <div class="value text-blue" id="statAttendance">--</div>
+                        <div class="sub" id="subAttendance">Target: &gt; 75% required</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">📝 Internal Marks</div>
+                        <div class="value" id="statMarks">--</div>
+                        <div class="sub">Weighted score out of 100</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">🧪 Continuous Quizzes</div>
+                        <div class="value" id="statQuiz">--</div>
+                        <div class="sub">Average recent assessment</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">💻 LMS Portal Logins</div>
+                        <div class="value text-teal" id="statLms">--</div>
+                        <div class="sub">Weekly digital engagement</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">❌ Missed Assignments</div>
+                        <div class="value text-red" id="statMissed">--</div>
+                        <div class="sub">Pending or overdue work</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Trends Section -->
+            <div class="section" id="section-performance">
+                <div class="chart-card" style="margin-bottom:1.5rem;">
+                    <h3>📉 Historical Risk Score Trajectory (Week 1 to Present)</h3>
+                    <canvas id="riskTimelineChart" style="max-height:240px;"></canvas>
+                </div>
+                <div class="chart-grid">
+                    <div class="chart-card">
+                        <h3>📅 Attendance Trajectory (%)</h3>
+                        <canvas id="attendanceChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>📝 Marks & Quiz Trajectory</h3>
+                        <canvas id="marksChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>💻 LMS Platform Engagement</h3>
+                        <canvas id="lmsChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>📊 Multi-Dimensional Competency Radar</h3>
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Plan Section -->
+            <div class="section" id="section-suggestions">
+                <h3 style="margin-bottom:0.4rem; font-size:1.2rem; font-weight:700;">💡 Your Personalized Academic Action Plan</h3>
+                <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1.5rem;">
+                    Targeted recommendations tailored to your specific performance weak spots to improve your standing:
+                </p>
+                <div class="action-plan-grid" id="suggestionGrid">
+                    <div class="stat-card">Loading recommendations…</div>
+                </div>
+                <div class="chart-card" style="max-width:600px; margin-top:1.5rem;">
+                    <h3>📊 Performance Benchmark Breakdown</h3>
+                    <div id="progressBars" style="display:flex; flex-direction:column; gap:1rem; margin-top:1rem;"></div>
+                </div>
+            </div>
+
+            <!-- Mentorship & Interventions Section -->
+            <div class="section" id="section-interventions">
+                <h3 style="margin-bottom:0.4rem; font-size:1.2rem; font-weight:700;">🧑‍🏫 Faculty Mentorship & Interventions</h3>
+                <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1.5rem;">
+                    Active support plans, remedial sessions, and 1-on-1 counseling coordinated with your professors:
+                </p>
+                <div id="interventionsList" style="display:flex; flex-direction:column; gap:1rem;">
+                    <div class="stat-card">Loading mentorship history…</div>
+                </div>
+            </div>
+
+            <!-- What-If Simulator Section -->
+            <div class="section" id="section-simulator">
+                <div class="stat-card" style="padding:2rem;">
+                    <div style="margin-bottom:1.5rem;">
+                        <h3 style="font-size:1.25rem; font-weight:700;">🔮 What-If Academic Improvement Simulator</h3>
+                        <p style="font-size:0.88rem; color:var(--text-muted); margin-top:0.25rem;">
+                            Adjust targets below to simulate how improving attendance, submitting assignments on time, or scoring higher on tests directly decreases your risk score.
+                        </p>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1.25rem; margin-bottom:1.5rem;">
+                        <div>
+                            <label style="font-size:0.82rem; font-weight:600; display:flex; justify-content:space-between;">
+                                <span>Attendance Target</span><strong id="simAttVal">75%</strong>
+                            </label>
+                            <input type="range" id="simAtt" min="30" max="100" value="75" style="width:100%; margin-top:0.5rem;" oninput="updateSimLabels()" />
+                        </div>
+                        <div>
+                            <label style="font-size:0.82rem; font-weight:600; display:flex; justify-content:space-between;">
+                                <span>Internal Marks Target</span><strong id="simMarksVal">65</strong>
+                            </label>
+                            <input type="range" id="simMarks" min="20" max="100" value="65" style="width:100%; margin-top:0.5rem;" oninput="updateSimLabels()" />
+                        </div>
+                        <div>
+                            <label style="font-size:0.82rem; font-weight:600; display:flex; justify-content:space-between;">
+                                <span>Quiz Score Target</span><strong id="simQuizVal">65</strong>
+                            </label>
+                            <input type="range" id="simQuiz" min="20" max="100" value="65" style="width:100%; margin-top:0.5rem;" oninput="updateSimLabels()" />
+                        </div>
+                        <div>
+                            <label style="font-size:0.82rem; font-weight:600; display:flex; justify-content:space-between;">
+                                <span>Missed Assignments</span><strong id="simMissedVal">0</strong>
+                            </label>
+                            <input type="range" id="simMissed" min="0" max="8" value="0" style="width:100%; margin-top:0.5rem;" oninput="updateSimLabels()" />
+                        </div>
+                        <div>
+                            <label style="font-size:0.82rem; font-weight:600; display:flex; justify-content:space-between;">
+                                <span>LMS Logins / Week</span><strong id="simLmsVal">15</strong>
+                            </label>
+                            <input type="range" id="simLms" min="1" max="30" value="15" style="width:100%; margin-top:0.5rem;" oninput="updateSimLabels()" />
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="runSimulation()">
+                        <span>Simulate New Outcome ⚡</span>
+                    </button>
+
+                    <!-- Simulation Result Display -->
+                    <div style="display:flex; align-items:center; gap:2rem; flex-wrap:wrap; background:var(--bg-secondary); border:1px solid var(--border); border-radius:var(--radius); padding:1.25rem; margin-top:1.5rem;">
+                        <div>
+                            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Current Score</div>
+                            <div style="font-size:1.6rem; font-weight:800;" id="simBaseVal">--</div>
+                        </div>
+                        <div style="font-size:1.5rem; color:var(--text-muted);">➔</div>
+                        <div>
+                            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Projected Score</div>
+                            <div style="font-size:1.6rem; font-weight:800; color:var(--accent-blue);" id="simProjectedVal">--</div>
+                        </div>
+                        <div>
+                            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Improvement</div>
+                            <div style="font-size:1.6rem; font-weight:800;" id="simDiffVal">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Profile Section -->
+            <div class="section" id="section-profile">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1.5rem;">
+                    <!-- Profile Details Card -->
+                    <div class="stat-card">
+                        <div class="modal-header" style="margin-bottom:1rem; padding-bottom:0.75rem;">
+                            <h3>Student Profile Details</h3>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:0.85rem; font-size:0.9rem;">
+                            <div><strong style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Full Name:</strong> <span id="profName">--</span></div>
+                            <div><strong style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Roll Number:</strong> <span id="profRoll">--</span></div>
+                            <div><strong style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Department:</strong> <span id="profDept">--</span></div>
+                            <div><strong style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Semester:</strong> <span id="profSem">--</span></div>
+                            <div><strong style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Assigned Faculty Mentor:</strong> <span id="profMentor">--</span></div>
+                            <div><strong style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Registered Gmail:</strong> <span id="profEmail">--</span></div>
+                            <div><strong style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Indian Mobile:</strong> <span id="profMobile">--</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Profile Edit & Password Change Card -->
+                    <div class="stat-card">
+                        <div class="modal-header" style="margin-bottom:1rem; padding-bottom:0.75rem;">
+                            <h3>Update Contact & Password</h3>
+                        </div>
+                        <form id="profileForm" onsubmit="handleProfileUpdate(event)">
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" id="editName" class="input-control" required />
+                            </div>
+                            <div class="form-group">
+                                <label>Gmail Address (@gmail.com only)</label>
+                                <input type="email" id="editEmail" class="input-control" placeholder="user@gmail.com" required />
+                            </div>
+                            <div class="form-group">
+                                <label>Indian Mobile (+91 format)</label>
+                                <input type="text" id="editMobile" class="input-control" placeholder="+91 9876543210" required />
+                            </div>
+
+                            <hr style="border:none; border-top:1px solid var(--border); margin:1.25rem 0;" />
+                            <h4 style="font-size:0.95rem; margin-bottom:0.75rem;">Change Password (Optional)</h4>
+
+                            <div class="form-group">
+                                <label>Current Password</label>
+                                <input type="password" id="editCurrentPwd" class="input-control" placeholder="Required only if changing password" />
+                            </div>
+                            <div class="form-group">
+                                <label>New Password (Min 8 chars, 1 Upper, 1 Lower, 1 Digit, 1 Special)</label>
+                                <input type="password" id="editNewPwd" class="input-control" placeholder="Enter new strong password" oninput="checkProfilePwd(this.value)" />
+                                <div id="profPwdFeedback" style="font-size:0.75rem; color:var(--text-muted); margin-top:0.35rem;"></div>
+                            </div>
+
+                            <div id="profileAlert" class="alert alert-danger hidden"></div>
+
+                            <button type="submit" class="btn btn-primary" id="saveProfileBtn">
+                                Save Profile Changes
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let userId = null;
+        let trendData = [];
+        let timelineData = [];
+        let gaugeChart = null;
+        let timelineChart = null;
+        let chartsBuilt = false;
+        let currentRecord = null;
+
+        function toggleMobileMenu() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+
+        async function init() {
+            try {
+                const me = await fetch('/api/me', { credentials: 'include' }).then(r => r.json());
+                if (!me || me.error || me.role !== 'student') {
+                    window.location.href = '/';
+                    return;
+                }
+                userId = me.id;
+                document.getElementById('userName').textContent = me.name;
+                document.getElementById('avatarInitial').textContent = me.name ? me.name[0] : 'S';
+
+                await loadRisk();
+                await loadTrend();
+                await loadInterventions();
+                await loadProfile();
+            } catch (err) {
+                console.error("Init failed:", err);
+                window.location.href = '/';
+            }
+        }
+
+        async function loadRisk() {
+            const res = await fetch(`/api/student/${userId}/risk`, { credentials: 'include' });
+            if (!res.ok) return;
+            const risk = await res.json();
+            if (risk.error) return;
+
+            currentRecord = risk.latest_record;
+            const rec = risk.latest_record;
+
+            // Health stats
+            document.getElementById('statAttendance').textContent = rec.attendance_pct.toFixed(1) + '%';
+            document.getElementById('statMarks').textContent = rec.internal_marks.toFixed(1);
+            document.getElementById('statQuiz').textContent = rec.quiz_score.toFixed(1);
+            document.getElementById('statLms').textContent = rec.lms_logins;
+            document.getElementById('statMissed').textContent = rec.assignment_missed;
+
+            // Colour coding
+            const att = rec.attendance_pct;
+            document.getElementById('statAttendance').className =
+                'value ' + (att >= 75 ? 'text-green' : att >= 60 ? 'text-amber' : 'text-red');
+            const marks = rec.internal_marks;
+            document.getElementById('statMarks').className =
+                'value ' + (marks >= 60 ? 'text-green' : marks >= 40 ? 'text-amber' : 'text-red');
+            const quizVal = rec.quiz_score;
+            document.getElementById('statQuiz').className =
+                'value ' + (quizVal >= 60 ? 'text-green' : quizVal >= 40 ? 'text-amber' : 'text-red');
+
+            // Simplified 78/100 score format
+            const score = risk.risk_score;
+            document.getElementById('riskScore').textContent = score;
+            drawGauge(score, risk.risk_category);
+
+            // Risk category badge
+            const catMap = { Low: 'badge-low', Medium: 'badge-medium', High: 'badge-high' };
+            const badge = document.getElementById('riskBadge');
+            badge.textContent = risk.risk_category + ' Risk (' + score + '/100)';
+            badge.className = 'badge ' + (catMap[risk.risk_category] || '');
+
+            // Trend badge
+            const trendBadge = document.getElementById('trendBadge');
+            const trend = risk.trend_status || 'Stable';
+            trendBadge.textContent = 'Trend: ' + trend;
+            trendBadge.className = 'badge ' + (trend === 'Improving' ? 'badge-low' : trend === 'Worsening' ? 'badge-high' : 'badge-medium');
+
+            // Contributing factors list
+            const ul = document.getElementById('riskReasons');
+            ul.innerHTML = risk.reasons.map(r => `<li><span>📌</span> ${escapeHtml(r)}</li>`).join('');
+
+            // Motivation Banner
+            setMotivation(risk.risk_category, score, trend);
+
+            // Recommendations
+            const grid = document.getElementById('suggestionGrid');
+            grid.innerHTML = risk.recommendations.map(s => `
+                <div class="action-card">
+                    <h4><span>🎯</span> Focus Recommendation</h4>
+                    <p>${escapeHtml(s)}</p>
+                    <span class="badge badge-low" style="align-self:flex-start;">Actionable</span>
+                </div>
+            `).join('');
+
+
+            // Progress bars
+            document.getElementById('progressBars').innerHTML = `
+                ${bar('Attendance Level', att, 100)}
+                ${bar('Internal Exam Performance', marks, 100)}
+                ${bar('Continuous Quiz Score', rec.quiz_score, 100)}
+                ${bar('LMS Activity Score', Math.min(rec.lms_logins * 5, 100), 100)}
+            `;
+
+            // Pre-seed simulator
+            document.getElementById('simAtt').value = Math.round(att);
+            document.getElementById('simMarks').value = Math.round(marks);
+            document.getElementById('simQuiz').value = Math.round(rec.quiz_score);
+            document.getElementById('simMissed').value = rec.assignment_missed;
+            document.getElementById('simLms').value = rec.lms_logins;
+            updateSimLabels();
+            document.getElementById('simBaseVal').textContent = score + '/100';
+            document.getElementById('simProjectedVal').textContent = score + '/100';
+            document.getElementById('simDiffVal').textContent = '0 pts';
+        }
+
+        function bar(label, val, max) {
+            const pct = Math.round((val / max) * 100);
+            const col = pct >= 70 ? 'var(--risk-low)' : pct >= 50 ? 'var(--risk-medium)' : 'var(--risk-high)';
+            return `
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:600; margin-bottom:0.35rem;">
+                        <span>${label}</span><span>${val.toFixed(1)} / ${max}</span>
+                    </div>
+                    <div style="height:8px; background:var(--bg-secondary); border-radius:999px; overflow:hidden; border:1px solid var(--border);">
+                        <div style="width:${pct}%; background:${col}; height:100%; transition:width 0.5s ease;"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setMotivation(cat, score, trend) {
+            const motions = {
+                Low: { emoji: '🌟', title: 'Strong Academic Momentum!', sub: `You are on safe track and your risk trajectory is ${trend.toLowerCase()}. Keep up your disciplined routine!` },
+                Medium: { emoji: '⚡', title: 'Actionable Warning Signals Detected', sub: `You have room to bounce back. Submitting upcoming assignments on time will shift you back to safe standing.` },
+                High: { emoji: '🚨', title: 'Priority Intervention Recommended', sub: `Your current risk score is ${score}/100. Please schedule a quick check-in with your assigned faculty mentor.` },
+            };
+            const m = motions[cat] || motions['Medium'];
+            document.getElementById('motEmoji').textContent = m.emoji;
+            document.getElementById('motTitle').textContent = m.title;
+            document.getElementById('motSub').textContent = m.sub;
+        }
+
+        function drawGauge(score, cat) {
+            const ctx = document.getElementById('riskGauge').getContext('2d');
+            const colors = { Low: '#10b981', Medium: '#f59e0b', High: '#ef4444' };
+            const color = colors[cat] || '#2563eb';
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const trackColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+
+            if (gaugeChart) gaugeChart.destroy();
+            gaugeChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [score, 100 - score],
+                        backgroundColor: [color, trackColor],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    cutout: '76%',
+                    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                    animation: { animateRotate: true, duration: 800 }
+                }
+            });
+        }
+
+        async function loadTrend() {
+            const res = await fetch(`/api/student/${userId}/trend`, { credentials: 'include' });
+            if (!res.ok) return;
+            const data = await res.json();
+            timelineData = data.timeline || [];
+            trendData = data.records || [];
+            if (!chartsBuilt && timelineData.length) buildCharts();
+        }
+
+        async function loadInterventions() {
+            const listEl = document.getElementById('interventionsList');
+            try {
+                const res = await fetch(`/api/student/${userId}/interventions`, { credentials: 'include' });
+                if (!res.ok) {
+                    listEl.innerHTML = '<div class="stat-card">No interventions recorded.</div>';
+                    return;
+                }
+                const items = await res.json();
+                if (!items.length) {
+                    listEl.innerHTML = '<div class="stat-card">No mentorship interventions recorded yet. You are currently on track.</div>';
+                    return;
+                }
+                listEl.innerHTML = items.map(item => `
+                    <div class="stat-card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+                            <div>
+                                <strong style="font-size:1rem; color:var(--text-primary);">${escapeHtml(item.type)}</strong>
+                                <span style="font-size:0.8rem; color:var(--text-muted); margin-left:0.5rem;">by ${escapeHtml(item.teacher_name)}</span>
+                            </div>
+                            <span class="badge ${item.status === 'Completed' ? 'badge-low' : 'badge-medium'}">${escapeHtml(item.status)}</span>
+                        </div>
+                        <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:0.35rem;">
+                            <strong>Reason:</strong> ${escapeHtml(item.reason)}
+                        </p>
+                        ${item.notes ? `<p style="font-size:0.85rem; color:var(--text-muted);"><strong>Mentor Feedback:</strong> ${escapeHtml(item.notes)}</p>` : ''}
+                        ${item.outcome_delta !== null && item.outcome_delta !== undefined ? `
+                            <p style="margin-top:0.5rem; font-size:0.82rem; color:var(--risk-low); font-weight:600;">
+                                📈 Outcome: Risk changed from ${escapeHtml(item.risk_score_before)} to ${escapeHtml(item.risk_score_after)} (${item.outcome_delta > 0 ? '+' : ''}${item.outcome_delta} pts)
+                            </p>
+                        ` : ''}
+                    </div>
+                `).join('');
+
+            } catch (e) {
+                listEl.innerHTML = '<div class="stat-card">Failed to load interventions.</div>';
+            }
+        }
+
+        function buildCharts() {
+            chartsBuilt = true;
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+
+            const labels = timelineData.map(r => `Week ${r.week}`);
+            const riskScores = timelineData.map(r => r.risk_score);
+
+            if (timelineChart) timelineChart.destroy();
+            timelineChart = new Chart(document.getElementById('riskTimelineChart'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Academic Risk Score (/100)',
+                        data: riskScores,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239,68,68,0.1)',
+                        tension: 0.35,
+                        fill: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { labels: { color: textColor } } },
+                    scales: {
+                        x: { grid: { color: gridColor }, ticks: { color: textColor } },
+                        y: { min: 0, max: 100, grid: { color: gridColor }, ticks: { color: textColor } }
+                    }
+                }
+            });
+
+            const cfg = (data, color, label) => ({
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label, data, borderColor: color, backgroundColor: color + '15',
+                        tension: 0.35, fill: true, pointRadius: 4
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: gridColor }, ticks: { color: textColor } },
+                        y: { grid: { color: gridColor }, ticks: { color: textColor } }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('attendanceChart'), cfg(trendData.map(r => r.attendance_pct), '#2563eb', 'Attendance %'));
+            new Chart(document.getElementById('marksChart'), {
+                type: 'line',
+                data: {
+                    labels: trendData.map(r => `W${r.week}`),
+                    datasets: [
+                        {
+                            label: 'Internal Marks',
+                            data: trendData.map(r => r.internal_marks),
+                            borderColor: '#7c3aed',
+                            backgroundColor: 'rgba(124, 58, 237, 0.12)',
+                            tension: 0.35,
+                            fill: true,
+                            pointRadius: 4
+                        },
+                        {
+                            label: 'Quiz Assessment',
+                            data: trendData.map(r => r.quiz_score),
+                            borderColor: '#0284c7',
+                            backgroundColor: 'rgba(2, 132, 199, 0.12)',
+                            borderDash: [4, 4],
+                            tension: 0.35,
+                            fill: false,
+                            pointRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: { color: textColor, font: { size: 10 } }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: gridColor }, ticks: { color: textColor } },
+                        y: { min: 0, max: 100, grid: { color: gridColor }, ticks: { color: textColor } }
+                    }
+                }
+            });
+            new Chart(document.getElementById('lmsChart'), cfg(trendData.map(r => r.lms_logins), '#0d9488', 'LMS Logins'));
+
+            const last = trendData[trendData.length - 1] || {};
+            new Chart(document.getElementById('radarChart'), {
+                type: 'radar',
+                data: {
+                    labels: ['Attendance', 'Marks', 'Quiz', 'LMS Logins', 'Consistency'],
+                    datasets: [{
+                        data: [
+                            last.attendance_pct || 75,
+                            last.internal_marks || 65,
+                            last.quiz_score || 65,
+                            Math.min((last.lms_logins || 10) * 5, 100),
+                            Math.max(0, (1 - (last.activity_drop || 0)) * 100)
+                        ],
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37,99,235,0.15)',
+                        pointBackgroundColor: '#2563eb'
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        r: {
+                            ticks: { display: false },
+                            grid: { color: gridColor },
+                            pointLabels: { color: textColor }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Re-render charts on theme change
+        window.addEventListener('eaws-theme-changed', () => {
+            if (chartsBuilt) buildCharts();
+            if (currentRecord) drawGauge(document.getElementById('riskScore').textContent, 'Low');
+        });
+
+        function updateSimLabels() {
+            document.getElementById('simAttVal').textContent = document.getElementById('simAtt').value + '%';
+            document.getElementById('simMarksVal').textContent = document.getElementById('simMarks').value;
+            document.getElementById('simQuizVal').textContent = document.getElementById('simQuiz').value;
+            document.getElementById('simMissedVal').textContent = document.getElementById('simMissed').value;
+            document.getElementById('simLmsVal').textContent = document.getElementById('simLms').value;
+        }
+
+        async function runSimulation() {
+            const payload = {
+                attendance_pct: parseFloat(document.getElementById('simAtt').value),
+                internal_marks: parseFloat(document.getElementById('simMarks').value),
+                quiz_score: parseFloat(document.getElementById('simQuiz').value),
+                assignment_missed: parseInt(document.getElementById('simMissed').value),
+                lms_logins: parseInt(document.getElementById('simLms').value),
+            };
+
+            try {
+                const res = await fetch(`/api/student/${userId}/simulate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    credentials: 'include'
+                });
+                const sim = await res.json();
+                if (sim.error) {
+                    alert('Simulation error: ' + sim.error);
+                    return;
+                }
+
+                document.getElementById('simBaseVal').textContent = sim.baseline_score + '/100';
+                document.getElementById('simProjectedVal').textContent = sim.scenario_score + '/100';
+                
+                const diff = sim.improvement_points;
+                const diffEl = document.getElementById('simDiffVal');
+                if (diff > 0) {
+                    diffEl.textContent = `-${diff} pts (Reduced Risk)`;
+                    diffEl.className = 'text-green';
+                } else if (diff < 0) {
+                    diffEl.textContent = `+${Math.abs(diff)} pts (Higher Risk)`;
+                    diffEl.className = 'text-red';
+                } else {
+                    diffEl.textContent = `0 pts (Unchanged)`;
+                    diffEl.className = 'text-muted';
+                }
+            } catch (err) {
+                console.error("Simulation failed:", err);
+            }
+        }
+
+        // Profile Loading & Updating
+        async function loadProfile() {
+            try {
+                const res = await fetch('/api/profile', { credentials: 'include' });
+                if (!res.ok) return;
+                const p = await res.json();
+
+                document.getElementById('profName').textContent = p.name || '--';
+                document.getElementById('profRoll').textContent = p.roll_no || '--';
+                document.getElementById('profDept').textContent = p.department || '--';
+                document.getElementById('profSem').textContent = 'Semester ' + (p.semester || '--');
+                document.getElementById('profMentor').textContent = p.teacher_name || 'Dr. Sharma';
+                document.getElementById('profEmail').textContent = p.email || '--';
+                document.getElementById('profMobile').textContent = p.mobile || '--';
+
+                document.getElementById('editName').value = p.name || '';
+                document.getElementById('editEmail').value = p.email || '';
+                document.getElementById('editMobile').value = p.mobile || '';
+            } catch (e) {
+                console.error("Profile load failed:", e);
+            }
+        }
+
+        function checkProfilePwd(pwd) {
+            const feed = document.getElementById('profPwdFeedback');
+            if (!pwd) { feed.textContent = ''; return; }
+            const lenOk = pwd.length >= 8;
+            const upperOk = /[A-Z]/.test(pwd);
+            const lowerOk = /[a-z]/.test(pwd);
+            const digitOk = /\d/.test(pwd);
+            const specialOk = /[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\/`~]/.test(pwd);
+            if (lenOk && upperOk && lowerOk && digitOk && specialOk) {
+                feed.textContent = '✅ Strong Password (meets all institutional policy requirements)';
+                feed.style.color = 'var(--risk-low)';
+            } else {
+                feed.textContent = '⚠️ Password must contain: 8+ chars, 1 uppercase, 1 lowercase, 1 digit, 1 special character.';
+                feed.style.color = 'var(--risk-medium)';
+            }
+        }
+
+        async function handleProfileUpdate(e) {
+            e.preventDefault();
+            const alertEl = document.getElementById('profileAlert');
+            alertEl.classList.add('hidden');
+
+            const name = document.getElementById('editName').value.trim();
+            const email = document.getElementById('editEmail').value.trim();
+            const mobile = document.getElementById('editMobile').value.trim();
+            const current_password = document.getElementById('editCurrentPwd').value.trim();
+            const new_password = document.getElementById('editNewPwd').value.trim();
+
+            const payload = { name, email, mobile };
+            if (new_password) {
+                if (!current_password) {
+                    alertEl.textContent = 'Current password is required to set a new password.';
+                    alertEl.classList.remove('hidden');
+                    return;
+                }
+                payload.current_password = current_password;
+                payload.new_password = new_password;
+            }
+
+            const btn = document.getElementById('saveProfileBtn');
+            btn.disabled = true;
+            btn.textContent = 'Saving Changes…';
+
+            try {
+                const res = await fetch('/api/profile', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    credentials: 'include'
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to update profile');
+
+                alertEl.textContent = 'Profile updated successfully!';
+                alertEl.className = 'alert alert-success';
+                alertEl.classList.remove('hidden');
+
+                document.getElementById('userName').textContent = name;
+                document.getElementById('editCurrentPwd').value = '';
+                document.getElementById('editNewPwd').value = '';
+                document.getElementById('profPwdFeedback').textContent = '';
+                await loadProfile();
+            } catch (err) {
+                alertEl.textContent = err.message;
+                alertEl.className = 'alert alert-danger';
+                alertEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Profile Changes';
+            }
+        }
+
+        function showSection(name, btn) {
+            // Hide all sections and unhighlight all nav items
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.sidebar-nav-group .nav-item').forEach(n => n.classList.remove('active'));
+
+            // Show selected section
+            const sec = document.getElementById('section-' + name);
+            if (sec) {
+                sec.classList.add('active');
+            }
+
+            // Highlight corresponding sidebar button
+            if (btn && btn.classList && btn.classList.contains('nav-item')) {
+                btn.classList.add('active');
+            } else {
+                const matchedBtn = document.querySelector(`.sidebar-nav-group [data-section="${name}"]`)
+                                || document.querySelector(`.sidebar-nav-group button[onclick*="'${name}'"]`);
+                if (matchedBtn) matchedBtn.classList.add('active');
+            }
+
+            const titles = {
+                overview: 'Academic Overview',
+                performance: 'Performance Trends',
+                suggestions: 'Personalized Action Plan',
+                interventions: 'Faculty Support & Interventions',
+                simulator: 'What-If Academic Simulator',
+                profile: 'Student Profile & Settings'
+            };
+            const titleEl = document.getElementById('pageTitle');
+            if (titleEl && titles[name]) titleEl.textContent = titles[name];
+
+            // Render charts on performance tab open
+            if (name === 'performance' && !chartsBuilt && timelineData.length) {
+                buildCharts();
+            }
+
+            // Scroll cleanly to the top of the newly displayed section
+            window.scrollTo({ top: 0, behavior: 'instant' });
+
+            // Close mobile menu if open
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (sidebar) sidebar.classList.remove('open');
+            if (overlay) overlay.classList.remove('open');
+        }
+
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '/';
+        }
+
+        init();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StudentPlus — Faculty Dashboard</title>
+    <meta name="description" content="StudentPlus - Faculty Cohort Management & Intervention Tracking" />
+    <link rel="stylesheet" href="style.css?v=2.2" />
+    <style>
+        .section {
+            display: none !important;
+        }
+        .section.active {
+            display: block !important;
+            animation: sectionFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+    </style>
+    <script src="theme.js"></script>
+    <script src="notifications.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div class="bg-mesh"></div>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileMenu()"></div>
+
+    <div class="layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">
+                <div>🎓 <span>StudentPlus</span></div>
+                <button type="button" class="mobile-menu-btn" onclick="toggleMobileMenu()">✕</button>
+            </div>
+            <div class="sidebar-nav-group">
+                <button type="button" class="nav-item active" data-section="overview" onclick="showSection('overview', this)">📊 Faculty Overview</button>
+                <button type="button" class="nav-item" data-section="students" onclick="showSection('students', this)">👨‍🎓 Student Cohort</button>
+                <button type="button" class="nav-item" data-section="interventions" onclick="showSection('interventions', this)">🎯 Interventions</button>
+                <button type="button" class="nav-item" data-section="alerts" onclick="showSection('alerts', this)">🚨 Early Alerts</button>
+                <button type="button" class="nav-item" data-section="profile" onclick="showSection('profile', this)">👤 Faculty Profile</button>
+            </div>
+            <div class="sidebar-bottom">
+                <button type="button" class="nav-item" onclick="logout()">🚪 Sign Out</button>
+            </div>
+        </aside>
+
+        <main class="content">
+            <div class="top-header">
+                <div class="header-left">
+                    <button class="mobile-menu-btn" onclick="toggleMobileMenu()">☰</button>
+                    <h2 id="pageTitle">Faculty Overview</h2>
+                </div>
+                <div class="header-right-actions">
+                    <!-- Notification Bell Component -->
+                    <div class="notif-wrapper">
+                        <button class="notif-btn" id="notifBtn" type="button" onclick="StudentPlusNotifications.toggle()" title="Notifications">
+                            🔔
+                            <span class="notif-badge hidden" id="notifBadge">0</span>
+                        </button>
+                        <div class="notif-dropdown" id="notifDropdown">
+                            <div class="notif-header">
+                                <h4>🔔 Notifications</h4>
+                                <button type="button" onclick="StudentPlusNotifications.markAllRead()">Mark all read</button>
+                            </div>
+                            <ul class="notif-list" id="notifList">
+                                <li class="notif-empty">Loading notifications…</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <button class="theme-toggle-btn" type="button">
+                        <span class="theme-icon">🌙</span>
+                        <span class="theme-label">Dark Mode</span>
+                    </button>
+                    <div class="user-badge" onclick="showSection('profile', document.querySelector('.nav-item:nth-child(5)'))" title="View Profile">
+                        <div class="avatar" id="avatarInitial">T</div>
+                        <span id="userName">Loading…</span>
+                        <span class="badge badge-medium" id="roleBadge">Faculty</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overview Section -->
+            <div class="section active" id="section-overview">
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-card">
+                        <div class="label">👨‍🎓 Total Students</div>
+                        <div class="value text-blue" id="statTotal">--</div>
+                        <div class="sub">Assigned mentorship cohort</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">🟢 Safe / Low Risk</div>
+                        <div class="value text-green" id="statLow">--</div>
+                        <div class="sub">Academic Score &lt; 40</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">🟡 Moderate Risk</div>
+                        <div class="value text-amber" id="statMed">--</div>
+                        <div class="sub">Score 40 - 64 (Watchlist)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">🔴 High Risk</div>
+                        <div class="value text-red" id="statHigh">--</div>
+                        <div class="sub">Immediate intervention needed</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">📉 Worsening Trajectory</div>
+                        <div class="value text-red" id="statWorsening">--</div>
+                        <div class="sub">Recent risk spikes</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">🎯 Active Interventions</div>
+                        <div class="value text-blue" id="statActiveInt">--</div>
+                        <div class="sub">In progress or pending</div>
+                    </div>
+                </div>
+
+                <div class="chart-grid">
+                    <div class="chart-card">
+                        <h3>📊 Cohort Risk Distribution</h3>
+                        <canvas id="riskPieChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>⚠️ Priority Action Roster (High Risk)</h3>
+                        <div id="highRiskList" style="margin-top:0.5rem; max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:0.6rem;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Students List Section -->
+            <div class="section" id="section-students">
+                <div class="table-card">
+                    <div class="table-header">
+                        <div>
+                            <h3>Student Cohort Roster</h3>
+                            <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.25rem;">
+                                Multi-factor risk indicators, weekly trend direction, and intervention logs.
+                            </p>
+                        </div>
+                        <div class="filter-bar">
+                            <input type="text" id="searchInput" class="input-control" style="min-height:38px; width:180px;" placeholder="🔍 Search name / roll…" oninput="applyFilters()" />
+                            <select id="filterRisk" class="input-control" style="min-height:38px; width:130px;" onchange="applyFilters()">
+                                <option value="">Risk: All</option>
+                                <option value="High">High Risk</option>
+                                <option value="Medium">Medium Risk</option>
+                                <option value="Low">Low Risk</option>
+                            </select>
+                            <select id="filterTrend" class="input-control" style="min-height:38px; width:140px;" onchange="applyFilters()">
+                                <option value="">Trend: All</option>
+                                <option value="Worsening">Worsening 📉</option>
+                                <option value="Improving">Improving 📈</option>
+                                <option value="Stable">Stable ➖</option>
+                            </select>
+                            <select id="sortBy" class="input-control" style="min-height:38px; width:160px;" onchange="applyFilters()">
+                                <option value="risk_desc">Sort: Highest Risk</option>
+                                <option value="risk_asc">Sort: Lowest Risk</option>
+                                <option value="attendance_asc">Sort: Lowest Attendance</option>
+                                <option value="missed_desc">Sort: Most Missed Work</option>
+                            </select>
+                            <button type="button" class="btn btn-secondary" onclick="exportCohortCSV()" style="padding:0.45rem 0.85rem; font-size:0.82rem; display:inline-flex; align-items:center; gap:0.35rem;" title="Download Cohort CSV">
+                                📥 Export CSV
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="openUploadCSVModal()" style="padding:0.45rem 0.85rem; font-size:0.82rem; display:inline-flex; align-items:center; gap:0.35rem;" title="Upload Weekly CSV">
+                                📤 Upload CSV
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Roll No</th>
+                                    <th>Dept</th>
+                                    <th>Attendance</th>
+                                    <th>Marks</th>
+                                    <th>Quiz Avg</th>
+                                    <th>Academic Risk</th>
+                                    <th>Risk Level</th>
+                                    <th>Trend</th>
+                                    <th>Intervention</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentTableBody">
+                                <tr><td colspan="11" style="text-align:center; padding:2rem;">Loading student cohort…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interventions Roster Section -->
+            <div class="section" id="section-interventions">
+                <div class="table-card">
+                    <div class="table-header">
+                        <div>
+                            <h3>Active & Past Interventions Roster</h3>
+                            <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.25rem;">Track student outcomes before and after interventions.</p>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Intervention Type</th>
+                                    <th>Reason</th>
+                                    <th>Pre-Risk</th>
+                                    <th>Post-Risk</th>
+                                    <th>Status</th>
+                                    <th>Recorded Date</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="interventionsTableBody">
+                                <tr><td colspan="8" style="text-align:center; padding:2rem;">Loading interventions…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alerts Section -->
+            <div class="section" id="section-alerts">
+                <h3 style="margin-bottom:1rem; font-size:1.2rem; font-weight:700;">🚨 Early Warning Alerts & Prioritized Interventions</h3>
+                <div id="alertsContainer" style="display:flex; flex-direction:column; gap:0.75rem;"></div>
+            </div>
+
+            <!-- Faculty Profile Section -->
+            <div class="section" id="section-profile">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1.5rem;">
+                    <div class="stat-card">
+                        <div class="modal-header" style="margin-bottom:1rem; padding-bottom:0.75rem;">
+                            <h3>Faculty Profile Details</h3>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:0.85rem; font-size:0.9rem;">
+                            <div><strong style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Full Name:</strong> <span id="profName">--</span></div>
+                            <div><strong style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Role:</strong> Faculty Mentor</div>
+                            <div><strong style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Registered Gmail:</strong> <span id="profEmail">--</span></div>
+                            <div><strong style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Indian Mobile:</strong> <span id="profMobile">--</span></div>
+                            <div><strong style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Account Status:</strong> <span class="badge badge-low">Active</span></div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="modal-header" style="margin-bottom:1rem; padding-bottom:0.75rem;">
+                            <h3>Update Contact & Password</h3>
+                        </div>
+                        <form id="profileForm" onsubmit="handleProfileUpdate(event)">
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" id="editName" class="input-control" required />
+                            </div>
+                            <div class="form-group">
+                                <label>Gmail Address (@gmail.com only)</label>
+                                <input type="email" id="editEmail" class="input-control" placeholder="user@gmail.com" required />
+                            </div>
+                            <div class="form-group">
+                                <label>Indian Mobile (+91 format)</label>
+                                <input type="text" id="editMobile" class="input-control" placeholder="+91 9876543210" required />
+                            </div>
+
+                            <hr style="border:none; border-top:1px solid var(--border); margin:1.25rem 0;" />
+                            <h4 style="font-size:0.95rem; margin-bottom:0.75rem;">Change Password (Optional)</h4>
+
+                            <div class="form-group">
+                                <label>Current Password</label>
+                                <input type="password" id="editCurrentPwd" class="input-control" placeholder="Required only if changing password" />
+                            </div>
+                            <div class="form-group">
+                                <label>New Password (Min 8 chars, 1 Upper, 1 Lower, 1 Digit, 1 Special)</label>
+                                <input type="password" id="editNewPwd" class="input-control" placeholder="Enter new strong password" oninput="checkProfilePwd(this.value)" />
+                                <div id="profPwdFeedback" style="font-size:0.75rem; color:var(--text-muted); margin-top:0.35rem;"></div>
+                            </div>
+
+                            <div id="profileAlert" class="alert alert-danger hidden"></div>
+
+                            <button type="submit" class="btn btn-primary" id="saveProfileBtn">
+                                Save Profile Changes
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Student Detail Deep Dive Modal -->
+    <div class="modal-backdrop hidden" id="detailModal">
+        <div class="modal-dialog" style="max-width:680px;">
+            <div class="modal-header">
+                <h3 id="modalTitle">Student Academic Analytics</h3>
+                <button class="modal-close-btn" onclick="closeModal('detailModal')">✕</button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Log Intervention Modal -->
+    <div class="modal-backdrop hidden" id="interventionModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>🎯 Record Student Intervention</h3>
+                <button class="modal-close-btn" onclick="closeModal('interventionModal')">✕</button>
+            </div>
+            <form id="interventionForm" onsubmit="submitIntervention(event)">
+                <input type="hidden" id="intStudentId" />
+                <div class="form-group">
+                    <label>Student</label>
+                    <input type="text" id="intStudentName" class="input-control" readonly style="opacity:0.85;" />
+                </div>
+                <div class="form-group">
+                    <label>Current Baseline Risk Score</label>
+                    <input type="text" id="intCurrentRisk" class="input-control" readonly style="opacity:0.85;" />
+                </div>
+                <div class="form-group">
+                    <label>Intervention Type</label>
+                    <select id="intType" class="input-control" required>
+                        <option value="Counselling">Counselling Session</option>
+                        <option value="Attendance Follow-up">Attendance Follow-up</option>
+                        <option value="Parent/Guardian Contact">Parent / Guardian Contact</option>
+                        <option value="Extra Assignment">Extra Assignment / Remedial Submission</option>
+                        <option value="Academic Support">Academic Support / Doubt Clearing</option>
+                        <option value="Mentor Meeting">Faculty Mentor 1-on-1</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Reason for Intervention</label>
+                    <input type="text" id="intReason" class="input-control" placeholder="e.g. Critical attendance drop below 60%" required />
+                </div>
+                <div class="form-group">
+                    <label>Action Notes & Follow-up Plan</label>
+                    <textarea id="intNotes" class="input-control" rows="3" placeholder="Discussed root causes and arranged remedial assistance…"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="intStatus" class="input-control">
+                        <option value="Pending">Pending</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+                <div id="intError" class="alert alert-danger hidden"></div>
+                <button type="submit" class="btn btn-primary btn-block" id="saveIntBtn">Save Intervention →</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Parent Alert Simulator Modal -->
+    <div class="modal-backdrop hidden" id="parentAlertModal">
+        <div class="modal-dialog" style="max-width:540px;">
+            <div class="modal-header">
+                <h3>📱 Dispatch Parent / Guardian Academic Alert</h3>
+                <button class="modal-close-btn" onclick="closeModal('parentAlertModal')">✕</button>
+            </div>
+            <form id="parentAlertForm" onsubmit="submitParentAlert(event)" style="padding:1.25rem;">
+                <div style="background:var(--bg-secondary); border-radius:var(--radius-md); padding:0.85rem 1rem; margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <strong id="parentAlertStudentName" style="font-size:1.05rem;">Student Name</strong>
+                        <div id="parentAlertRollNo" style="font-size:0.82rem; color:var(--text-muted);">Roll Number</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <span style="font-size:0.75rem; color:var(--text-muted); display:block;">Current Risk Index</span>
+                        <strong id="parentAlertRisk" style="font-size:1.1rem; color:#ef4444;">--/100</strong>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Delivery Channel</label>
+                    <div class="channel-selector">
+                        <button type="button" class="channel-btn active-whatsapp" id="channelBtnWhatsApp" onclick="selectParentAlertChannel('whatsapp')">
+                            🟢 WhatsApp Message
+                        </button>
+                        <button type="button" class="channel-btn" id="channelBtnSMS" onclick="selectParentAlertChannel('sms')">
+                            🔵 SMS Alert
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Message Content Preview</label>
+                    <div class="message-preview-box" id="parentAlertPreview">Generating preview…</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Additional Mentor Note (Optional)</label>
+                    <input type="text" id="parentAlertNote" class="input-control" placeholder="e.g. Please meet me during office hours on Friday" oninput="updateParentAlertPreview()" />
+                </div>
+
+                <div id="parentAlertResult" class="alert hidden"></div>
+                <button type="submit" class="btn btn-primary btn-block" id="sendParentAlertBtn">🚀 Dispatch Alert Now</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bulk Upload CSV Modal -->
+    <div class="modal-backdrop hidden" id="uploadCSVModal">
+        <div class="modal-dialog" style="max-width:520px;">
+            <div class="modal-header">
+                <h3>📤 Bulk Ingest Weekly Academic Records (CSV)</h3>
+                <button class="modal-close-btn" onclick="closeModal('uploadCSVModal')">✕</button>
+            </div>
+            <form id="uploadCSVForm" onsubmit="submitUploadCSV(event)" style="padding:1.25rem;">
+                <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.45;">
+                    Upload weekly telemetry spreadsheet containing student marks, attendance %, and assignment submissions.
+                </p>
+                <div class="form-group">
+                    <label>Select CSV Spreadsheet (.csv)</label>
+                    <input type="file" id="csvFileInput" class="input-control" accept=".csv" required />
+                    <small style="color:var(--text-muted); font-size:0.74rem; display:block; margin-top:0.35rem;">
+                        Columns: <code>roll_no, week, attendance_pct, internal_marks, quiz_score, assignment_missed</code>
+                    </small>
+                </div>
+                <div id="csvUploadResult" class="alert hidden"></div>
+                <button type="submit" class="btn btn-primary btn-block" id="uploadCSVBtn">Upload & Recalculate Risk →</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let userId = null;
+        let allStudents = [];
+        let riskPieChart = null;
+
+        function toggleMobileMenu() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+        }
+
+        async function init() {
+            try {
+                const me = await fetch('/api/me', { credentials: 'include' }).then(r => r.json());
+                if (!me || me.error || (me.role !== 'teacher' && me.role !== 'admin')) {
+                    window.location.href = '/';
+                    return;
+                }
+                userId = me.id;
+                document.getElementById('userName').textContent = me.name;
+                document.getElementById('avatarInitial').textContent = me.name ? me.name[0] : 'T';
+
+                await loadStats();
+                await loadStudents();
+                await loadInterventionsRoster();
+                await loadProfile();
+            } catch (err) {
+                console.error("Init error:", err);
+                window.location.href = '/';
+            }
+        }
+
+        async function loadStats() {
+            if (!userId) return;
+            const res = await fetch(`/api/teacher/${userId}/stats`, { credentials: 'include' });
+            if (!res.ok) return;
+            const stats = await res.json();
+            document.getElementById('statTotal').textContent = stats.total || 0;
+            document.getElementById('statLow').textContent = stats.Low || 0;
+            document.getElementById('statMed').textContent = stats.Medium || 0;
+            document.getElementById('statHigh').textContent = stats.High || 0;
+            document.getElementById('statWorsening').textContent = stats.worsening || 0;
+            document.getElementById('statActiveInt').textContent = stats.active_interventions || 0;
+
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+
+            if (riskPieChart) riskPieChart.destroy();
+            riskPieChart = new Chart(document.getElementById('riskPieChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+                    datasets: [{
+                        data: [stats.Low || 0, stats.Medium || 0, stats.High || 0],
+                        backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'right', labels: { color: textColor } } },
+                    cutout: '62%'
+                }
+            });
+        }
+
+        // Re-render chart on theme change
+        window.addEventListener('eaws-theme-changed', () => {
+            loadStats();
+        });
+
+        async function loadStudents() {
+            const res = await fetch(`/api/teacher/${userId}/students`, { credentials: 'include' });
+            if (!res.ok) return;
+            allStudents = await res.json();
+            renderTable(allStudents);
+            renderHighRiskList(allStudents.filter(s => s.risk_category === 'High'));
+            renderAlerts(allStudents);
+        }
+
+        function badgeHtml(cat) {
+            const m = { Low: 'badge-low', Medium: 'badge-medium', High: 'badge-high' };
+            return `<span class="badge ${m[cat] || ''}">${cat}</span>`;
+        }
+
+        function trendBadgeHtml(trend) {
+            const cls = trend === 'Improving' ? 'badge-low' : (trend === 'Worsening' ? 'badge-high' : 'badge-medium');
+            const icon = trend === 'Improving' ? '📈' : (trend === 'Worsening' ? '📉' : '➖');
+            return `<span class="badge ${cls}">${icon} ${trend}</span>`;
+        }
+
+        function renderTable(students) {
+            const tbody = document.getElementById('studentTableBody');
+            if (!students.length) {
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:2rem;">No students matching current filter criteria.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = students.map(s => {
+                const intClass = s.intervention_status === 'Completed' ? 'badge-low' : (s.intervention_status === 'In Progress' ? 'badge-medium' : 'badge-low');
+                const safeName = escapeHtml(s.name);
+                return `
+                    <tr>
+                        <td><strong>${safeName}</strong></td>
+                        <td class="text-muted">${escapeHtml(s.roll_no)}</td>
+                        <td class="text-muted">${escapeHtml(s.department)}</td>
+                        <td class="${s.latest_attendance >= 75 ? 'text-green' : s.latest_attendance >= 60 ? 'text-amber' : 'text-red'}" style="font-weight:700;">
+                            ${s.latest_attendance ? s.latest_attendance.toFixed(1) + '%' : '--'}
+                        </td>
+                        <td class="${s.latest_marks >= 60 ? 'text-green' : s.latest_marks >= 40 ? 'text-amber' : 'text-red'}">
+                            ${s.latest_marks ? s.latest_marks.toFixed(1) : '--'}
+                        </td>
+                        <td class="${(s.latest_quiz != null && s.latest_quiz >= 60) ? 'text-green' : (s.latest_quiz != null && s.latest_quiz >= 40) ? 'text-amber' : 'text-red'}">
+                            ${s.latest_quiz != null ? s.latest_quiz.toFixed(1) : '--'}
+                        </td>
+                        <td><strong>${s.risk_score}/100</strong></td>
+                        <td>${badgeHtml(s.risk_category)}</td>
+                        <td>${trendBadgeHtml(s.trend_status)}</td>
+                        <td>
+                            ${s.intervention_status !== 'None' 
+                                ? `<span class="badge ${intClass}">${escapeHtml(s.intervention_status)}</span>` 
+                                : `<span style="font-size:0.75rem; color:var(--text-muted);">None</span>`}
+                        </td>
+                        <td>
+                            <div style="display:flex; gap:0.4rem; flex-wrap:nowrap;">
+                                <button class="btn btn-sm btn-secondary" onclick="openStudentDetail(${s.id})">Details</button>
+                                <button class="btn btn-sm btn-primary" onclick="openInterveneModal(${s.student_id}, '${safeName.replace(/'/g, "\\'")}', ${s.risk_score})">Intervene</button>
+                                <button class="btn btn-sm btn-secondary" style="border-color:#25D366; color:#128C7E;" onclick="openParentAlertModal(${s.id}, '${safeName.replace(/'/g, "\\'")}', '${escapeHtml(s.roll_no)}', ${s.risk_score}, ${s.latest_attendance || 75})">📱 Alert</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+        }
+
+        function renderHighRiskList(students) {
+            const el = document.getElementById('highRiskList');
+            if (!students.length) {
+                el.innerHTML = '<p class="text-muted" style="font-size:0.85rem; padding:1rem;">🎉 No high-risk students in your cohort currently.</p>';
+                return;
+            }
+            el.innerHTML = students.map(s => `
+                <div class="alert alert-danger" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0;">
+                    <div>
+                        <strong>${s.name}</strong> (${s.roll_no}) — <span style="font-weight:800;">${s.risk_score}/100</span><br>
+                        <small>⚠️ ${s.top_reason}</small>
+                    </div>
+                    <div style="display:flex; gap:0.4rem;">
+                        <button class="btn btn-sm btn-primary" onclick="openInterveneModal(${s.student_id}, '${s.name.replace(/'/g, "\\'")}', ${s.risk_score})">Intervene</button>
+                        <button class="btn btn-sm btn-secondary" onclick="openStudentDetail(${s.id})">View →</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAlerts(students) {
+            const el = document.getElementById('alertsContainer');
+            const high = students.filter(s => s.risk_category === 'High');
+            const worsening = students.filter(s => s.trend_status === 'Worsening');
+            let html = '';
+
+            if (high.length) {
+                html += `<div class="alert alert-danger" style="font-weight:600;">🚨 ${high.length} student(s) at HIGH risk requiring immediate faculty intervention</div>`;
+            }
+            if (worsening.length) {
+                html += `<div class="alert alert-warning">📉 ${worsening.length} student(s) exhibit a worsening performance trajectory over recent weeks</div>`;
+            }
+            if (!high.length && !worsening.length) {
+                html = '<div class="alert alert-success">✅ All students are progressing normally without critical alerts.</div>';
+            }
+            el.innerHTML = html;
+        }
+
+        function applyFilters() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const risk = document.getElementById('filterRisk').value;
+            const trend = document.getElementById('filterTrend').value;
+            const sort = document.getElementById('sortBy').value;
+
+            let filtered = allStudents.filter(s => {
+                const matchQ = s.name.toLowerCase().includes(q) || s.roll_no.toLowerCase().includes(q);
+                const matchRisk = !risk || s.risk_category === risk;
+                const matchTrend = !trend || s.trend_status === trend;
+                return matchQ && matchRisk && matchTrend;
+            });
+
+            if (sort === 'risk_desc') filtered.sort((a, b) => b.risk_score - a.risk_score);
+            else if (sort === 'risk_asc') filtered.sort((a, b) => a.risk_score - b.risk_score);
+            else if (sort === 'attendance_asc') filtered.sort((a, b) => (a.latest_attendance || 100) - (b.latest_attendance || 100));
+            else if (sort === 'missed_desc') filtered.sort((a, b) => b.assignment_missed - a.assignment_missed);
+
+            renderTable(filtered);
+        }
+
+        async function loadInterventionsRoster() {
+            const tbody = document.getElementById('interventionsTableBody');
+            try {
+                let rows = [];
+                for (const s of allStudents.slice(0, 10)) {
+                    const full = await fetch(`/api/teacher/student/${s.id}/full`, { credentials: 'include' }).then(r => r.json());
+                    if (full.interventions) {
+                        rows = rows.concat(full.interventions.map(i => ({ ...i, student_name: s.name, roll_no: s.roll_no })));
+                    }
+                }
+
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:2rem;">No interventions recorded yet. Click "Intervene" on any student to initiate one.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = rows.map(item => `
+                    <tr>
+                        <td><strong>${escapeHtml(item.student_name)}</strong> (${escapeHtml(item.roll_no)})</td>
+                        <td><span class="badge badge-low">${escapeHtml(item.type)}</span></td>
+                        <td style="max-width:220px; font-size:0.82rem; color:var(--text-muted);">${escapeHtml(item.reason)}</td>
+                        <td><strong>${escapeHtml(item.risk_score_before) || '--'}/100</strong></td>
+                        <td>
+                            ${item.risk_score_after !== null && item.risk_score_after !== undefined 
+                                ? `<strong class="text-green">${escapeHtml(item.risk_score_after)}/100</strong>` 
+                                : '<span class="text-muted">Pending outcome</span>'}
+                        </td>
+                        <td>
+                            <span class="badge ${item.status === 'Completed' ? 'badge-low' : 'badge-medium'}">${escapeHtml(item.status)}</span>
+                        </td>
+                        <td class="text-muted" style="font-size:0.82rem;">${escapeHtml((item.created_at || '').substring(0, 10))}</td>
+                        <td>
+                            ${item.status !== 'Completed' ? `
+                                <button class="btn btn-sm btn-primary" onclick="markInterventionCompleted(${item.id})">Mark Done ✓</button>
+                            ` : '<span style="font-size:0.8rem; color:var(--risk-low); font-weight:700;">Completed</span>'}
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Failed to load interventions roster.</td></tr>';
+            }
+        }
+
+        function openInterveneModal(studentId, studentName, currentRisk) {
+            document.getElementById('intStudentId').value = studentId;
+            document.getElementById('intStudentName').value = studentName;
+            document.getElementById('intCurrentRisk').value = currentRisk + '/100';
+            document.getElementById('intReason').value = '';
+            document.getElementById('intNotes').value = '';
+            document.getElementById('intError').classList.add('hidden');
+            document.getElementById('interventionModal').classList.remove('hidden');
+        }
+
+        async function submitIntervention(e) {
+            e.preventDefault();
+            const btn = document.getElementById('saveIntBtn');
+            const errEl = document.getElementById('intError');
+            btn.disabled = true;
+            btn.textContent = 'Saving…';
+            errEl.classList.add('hidden');
+
+            const payload = {
+                student_id: parseInt(document.getElementById('intStudentId').value),
+                type: document.getElementById('intType').value,
+                reason: document.getElementById('intReason').value,
+                notes: document.getElementById('intNotes').value,
+                status: document.getElementById('intStatus').value
+            };
+
+            try {
+                const res = await fetch('/api/teacher/interventions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    credentials: 'include'
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || (data.details ? data.details.join(', ') : 'Failed'));
+
+                closeModal('interventionModal');
+                await loadStudents();
+                await loadInterventionsRoster();
+                await loadStats();
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Intervention →';
+            }
+        }
+
+        async function markInterventionCompleted(iid) {
+            if (!confirm("Mark this intervention as Completed and capture current outcome score?")) return;
+            await fetch(`/api/teacher/interventions/${iid}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'Completed' }),
+                credentials: 'include'
+            });
+            await loadInterventionsRoster();
+            await loadStats();
+        }
+
+        async function openStudentDetail(uid) {
+            document.getElementById('detailModal').classList.remove('hidden');
+            document.getElementById('modalBody').innerHTML = '<div>Loading analytics…</div>';
+            const data = await fetch(`/api/teacher/student/${uid}/full`, { credentials: 'include' }).then(r => r.json());
+            document.getElementById('modalTitle').textContent = `${data.profile.name} — Roll: ${data.profile.roll_no}`;
+
+            const risk = data.risk;
+            const trend = data.timeline || [];
+
+            const latestRec = trend.length ? trend[trend.length - 1] : {};
+
+            document.getElementById('modalBody').innerHTML = `
+                <div style="display:flex; gap:1.5rem; flex-wrap:wrap; margin-bottom:1.5rem;">
+                    <div style="flex:1; min-width:160px;">
+                        <p class="text-muted" style="font-size:0.8rem; text-transform:uppercase;">Department & Semester</p>
+                        <p style="font-weight:700; font-size:1.05rem;">${data.profile.department} (Sem ${data.profile.semester})</p>
+                    </div>
+                    <div style="flex:1; min-width:160px;">
+                        <p class="text-muted" style="font-size:0.8rem; text-transform:uppercase;">Academic Risk</p>
+                        <p style="font-size:1.6rem; font-weight:800;">
+                            ${risk.score}/100 ${badgeHtml(risk.category)} ${trendBadgeHtml(risk.trend)}
+                        </p>
+                    </div>
+                    <div style="flex:1; min-width:160px;">
+                        <p class="text-muted" style="font-size:0.8rem; text-transform:uppercase;">🧪 Quiz & Marks</p>
+                        <p style="font-size:1.05rem; font-weight:700; margin-top:0.2rem;">
+                            Quiz: <span class="${(latestRec.quiz_score >= 60) ? 'text-green' : (latestRec.quiz_score >= 40) ? 'text-amber' : 'text-red'}">${latestRec.quiz_score != null ? latestRec.quiz_score.toFixed(1) : '--'}/100</span><br/>
+                            <span style="font-size:0.82rem; color:var(--text-secondary); font-weight:500;">Midterm: ${latestRec.internal_marks != null ? latestRec.internal_marks.toFixed(1) : '--'}/100</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:1.25rem;">
+                    <p style="font-weight:700; margin-bottom:0.4rem;">⚠️ Primary Risk Drivers</p>
+                    <ul style="list-style:none; display:flex; flex-direction:column; gap:0.35rem;">
+                        ${risk.reasons.map(r => `<li style="font-size:0.86rem; color:var(--text-secondary);">📌 ${r}</li>`).join('')}
+                    </ul>
+                </div>
+
+                <div class="chart-grid">
+                    <div class="chart-card"><h3>📉 Risk Trajectory (/100)</h3><canvas id="mRisk"></canvas></div>
+                    <div class="chart-card"><h3>📅 Attendance Trajectory (%)</h3><canvas id="mAtt"></canvas></div>
+                    <div class="chart-card" style="grid-column: 1 / -1;">
+                        <h3>🧪 Continuous Quiz vs Internal Marks Trajectory</h3>
+                        <canvas id="mQuizMarks" style="max-height:220px;"></canvas>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                const labels = trend.map(r => `W${r.week}`);
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+                const textColor = isDark ? '#94a3b8' : '#64748b';
+
+                new Chart(document.getElementById('mRisk'), {
+                    type: 'line',
+                    data: { labels, datasets: [{ label: 'Risk Score', data: trend.map(r => r.risk_score), borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.12)', tension: 0.3, fill: true, pointRadius: 4 }] },
+                    options: { scales: { y: { min: 0, max: 100, ticks: { color: textColor }, grid: { color: gridColor } }, x: { ticks: { color: textColor }, grid: { color: gridColor } } } }
+                });
+                new Chart(document.getElementById('mAtt'), {
+                    type: 'line',
+                    data: { labels, datasets: [{ label: 'Attendance %', data: trend.map(r => r.attendance_pct), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.12)', tension: 0.3, fill: true, pointRadius: 4 }] },
+                    options: { scales: { y: { min: 0, max: 100, ticks: { color: textColor }, grid: { color: gridColor } }, x: { ticks: { color: textColor }, grid: { color: gridColor } } } }
+                });
+                new Chart(document.getElementById('mQuizMarks'), {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: 'Continuous Quiz Score',
+                                data: trend.map(r => r.quiz_score),
+                                borderColor: '#0284c7',
+                                backgroundColor: 'rgba(2, 132, 199, 0.12)',
+                                borderDash: [4, 4],
+                                tension: 0.3,
+                                fill: false,
+                                pointRadius: 4
+                            },
+                            {
+                                label: 'Internal Marks',
+                                data: trend.map(r => r.internal_marks),
+                                borderColor: '#7c3aed',
+                                backgroundColor: 'rgba(124, 58, 237, 0.12)',
+                                tension: 0.3,
+                                fill: true,
+                                pointRadius: 4
+                            }
+                        ]
+                    },
+                    options: {
+                        plugins: { legend: { display: true, labels: { color: textColor } } },
+                        scales: { y: { min: 0, max: 100, ticks: { color: textColor }, grid: { color: gridColor } }, x: { ticks: { color: textColor }, grid: { color: gridColor } } }
+                    }
+                });
+            }, 100);
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // Export Cohort to CSV
+        function exportCohortCSV() {
+            if (!userId) return;
+            window.location.href = `/api/teacher/${userId}/export-csv`;
+        }
+
+        // Parent Alert State & Logic
+        let currentAlertStudentUid = null;
+        let currentAlertChannel = 'whatsapp';
+        let currentAlertStudentData = null;
+
+        function openParentAlertModal(uid, name, rollNo, riskScore, att) {
+            currentAlertStudentUid = uid;
+            currentAlertStudentData = { name, rollNo, riskScore, att };
+            
+            document.getElementById('parentAlertStudentName').textContent = name;
+            document.getElementById('parentAlertRollNo').textContent = rollNo;
+            document.getElementById('parentAlertRisk').textContent = `${riskScore}/100`;
+            document.getElementById('parentAlertNote').value = '';
+            document.getElementById('parentAlertResult').classList.add('hidden');
+            
+            selectParentAlertChannel('whatsapp');
+            document.getElementById('parentAlertModal').classList.remove('hidden');
+        }
+
+        function selectParentAlertChannel(channel) {
+            currentAlertChannel = channel;
+            const btnW = document.getElementById('channelBtnWhatsApp');
+            const btnS = document.getElementById('channelBtnSMS');
+            if (channel === 'whatsapp') {
+                btnW.className = 'channel-btn active-whatsapp';
+                btnS.className = 'channel-btn';
+            } else {
+                btnW.className = 'channel-btn';
+                btnS.className = 'channel-btn active-sms';
+            }
+            updateParentAlertPreview();
+        }
+
+        function updateParentAlertPreview() {
+            const s = currentAlertStudentData || {};
+            const note = document.getElementById('parentAlertNote').value.trim();
+            let text = `Respected Parent/Guardian, this is an official academic alert from StudentPlus.\n\nYour ward ${s.name} (${s.rollNo}) currently has ${Number(s.att || 75).toFixed(1)}% lecture attendance and has a Risk Index of ${s.riskScore}/100.\n\nPlease connect with Faculty Mentor ${document.getElementById('userName').textContent || 'Faculty'} to discuss their academic support plan.`;
+            if (note) {
+                text += `\n\nMentor Note: "${note}"`;
+            }
+            document.getElementById('parentAlertPreview').textContent = text;
+        }
+
+        async function submitParentAlert(event) {
+            event.preventDefault();
+            const btn = document.getElementById('sendParentAlertBtn');
+            const resultBox = document.getElementById('parentAlertResult');
+            
+            btn.disabled = true;
+            btn.textContent = 'Dispatching alert…';
+            resultBox.classList.add('hidden');
+            
+            try {
+                const res = await fetch(`/api/teacher/student/${currentAlertStudentUid}/parent-alert`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        channel: currentAlertChannel,
+                        custom_note: document.getElementById('parentAlertNote').value.trim()
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to dispatch alert');
+                
+                resultBox.className = 'alert alert-success';
+                resultBox.textContent = `✅ Successfully dispatched ${currentAlertChannel.toUpperCase()} alert to ${data.recipient}! Intervention logged.`;
+                resultBox.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    closeModal('parentAlertModal');
+                    loadStudents();
+                    loadInterventionsRoster();
+                    if (window.StudentPlusNotifications) window.StudentPlusNotifications.fetch();
+                }, 1600);
+            } catch (err) {
+                resultBox.className = 'alert alert-danger';
+                resultBox.textContent = err.message;
+                resultBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🚀 Dispatch Alert Now';
+            }
+        }
+
+        // Bulk CSV Upload
+        function openUploadCSVModal() {
+            document.getElementById('csvFileInput').value = '';
+            document.getElementById('csvUploadResult').classList.add('hidden');
+            document.getElementById('uploadCSVModal').classList.remove('hidden');
+        }
+
+        async function submitUploadCSV(event) {
+            event.preventDefault();
+            const fileInput = document.getElementById('csvFileInput');
+            if (!fileInput.files || !fileInput.files[0]) return;
+            
+            const btn = document.getElementById('uploadCSVBtn');
+            const resultBox = document.getElementById('csvUploadResult');
+            
+            btn.disabled = true;
+            btn.textContent = 'Processing records…';
+            resultBox.classList.add('hidden');
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            
+            try {
+                const res = await fetch(`/api/teacher/${userId}/upload-csv`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    body: formData
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Upload failed');
+                
+                resultBox.className = 'alert alert-success';
+                resultBox.textContent = `🎉 Ingested ${data.records_processed} academic telemetry records successfully!`;
+                resultBox.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    closeModal('uploadCSVModal');
+                    loadStats();
+                    loadStudents();
+                    if (window.StudentPlusNotifications) window.StudentPlusNotifications.fetch();
+                }, 1500);
+            } catch (err) {
+                resultBox.className = 'alert alert-danger';
+                resultBox.textContent = err.message;
+                resultBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Upload & Recalculate Risk →';
+            }
+        }
+
+        // Profile Functions
+        async function loadProfile() {
+            try {
+                const res = await fetch('/api/profile', { credentials: 'include' });
+                if (!res.ok) return;
+                const p = await res.json();
+
+                document.getElementById('profName').textContent = p.name || '--';
+                document.getElementById('profEmail').textContent = p.email || '--';
+                document.getElementById('profMobile').textContent = p.mobile || '--';
+
+                document.getElementById('editName').value = p.name || '';
+                document.getElementById('editEmail').value = p.email || '';
+                document.getElementById('editMobile').value = p.mobile || '';
+            } catch (e) {
+                console.error("Profile load failed:", e);
+            }
+        }
+
+        function checkProfilePwd(pwd) {
+            const feed = document.getElementById('profPwdFeedback');
+            if (!pwd) { feed.textContent = ''; return; }
+            const lenOk = pwd.length >= 8;
+            const upperOk = /[A-Z]/.test(pwd);
+            const lowerOk = /[a-z]/.test(pwd);
+            const digitOk = /\d/.test(pwd);
+            const specialOk = /[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\/`~]/.test(pwd);
+            if (lenOk && upperOk && lowerOk && digitOk && specialOk) {
+                feed.textContent = '✅ Strong Password (meets institutional requirements)';
+                feed.style.color = 'var(--risk-low)';
+            } else {
+                feed.textContent = '⚠️ Password must contain: 8+ chars, 1 uppercase, 1 lowercase, 1 digit, 1 special character.';
+                feed.style.color = 'var(--risk-medium)';
+            }
+        }
+
+        async function handleProfileUpdate(e) {
+            e.preventDefault();
+            const alertEl = document.getElementById('profileAlert');
+            alertEl.classList.add('hidden');
+
+            const name = document.getElementById('editName').value.trim();
+            const email = document.getElementById('editEmail').value.trim();
+            const mobile = document.getElementById('editMobile').value.trim();
+            const current_password = document.getElementById('editCurrentPwd').value.trim();
+            const new_password = document.getElementById('editNewPwd').value.trim();
+
+            const payload = { name, email, mobile };
+            if (new_password) {
+                if (!current_password) {
+                    alertEl.textContent = 'Current password is required to change your password.';
+                    alertEl.classList.remove('hidden');
+                    return;
+                }
+                payload.current_password = current_password;
+                payload.new_password = new_password;
+            }
+
+            const btn = document.getElementById('saveProfileBtn');
+            btn.disabled = true;
+            btn.textContent = 'Saving Changes…';
+
+            try {
+                const res = await fetch('/api/profile', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    credentials: 'include'
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to update profile');
+
+                alertEl.textContent = 'Profile updated successfully!';
+                alertEl.className = 'alert alert-success';
+                alertEl.classList.remove('hidden');
+
+                document.getElementById('userName').textContent = name;
+                document.getElementById('editCurrentPwd').value = '';
+                document.getElementById('editNewPwd').value = '';
+                document.getElementById('profPwdFeedback').textContent = '';
+                await loadProfile();
+            } catch (err) {
+                alertEl.textContent = err.message;
+                alertEl.className = 'alert alert-danger';
+                alertEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Profile Changes';
+            }
+        }
+
+        function showSection(name, btn) {
+            // Hide all sections and unhighlight all nav items
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.sidebar-nav-group .nav-item').forEach(n => n.classList.remove('active'));
+
+            // Show selected section
+            const sec = document.getElementById('section-' + name);
+            if (sec) {
+                sec.classList.add('active');
+            }
+
+            // Highlight corresponding sidebar button
+            if (btn && btn.classList && btn.classList.contains('nav-item')) {
+                btn.classList.add('active');
+            } else {
+                const matchedBtn = document.querySelector(`.sidebar-nav-group [data-section="${name}"]`)
+                                || document.querySelector(`.sidebar-nav-group button[onclick*="'${name}'"]`);
+                if (matchedBtn) matchedBtn.classList.add('active');
+            }
+
+            const titles = {
+                overview: 'Faculty Overview',
+                students: 'Student Cohort Roster',
+                interventions: 'Interventions & Outcomes',
+                alerts: 'Early Warning Alerts',
+                profile: 'Faculty Profile & Settings'
+            };
+            const titleEl = document.getElementById('pageTitle');
+            if (titleEl && titles[name]) titleEl.textContent = titles[name];
+
+            // Scroll cleanly to top of the newly displayed section
+            window.scrollTo({ top: 0, behavior: 'instant' });
+
+            // Close mobile menu if open
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (sidebar) sidebar.classList.remove('open');
+            if (overlay) overlay.classList.remove('open');
+        }
+
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '/';
+        }
+
+        init();
+    </script>
+</body>
+
+</html>

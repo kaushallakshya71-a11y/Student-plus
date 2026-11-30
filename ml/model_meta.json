@@ -1,0 +1,40 @@
+{
+  "model_name": "Logistic Regression",
+  "model_version": "2.1.0",
+  "trained_at": "2026-10-13 12:09:02 IST",
+  "dataset_size": 650,
+  "features": [
+    "attendance_pct",
+    "attendance_trend",
+    "assignment_missed",
+    "assignment_delay_days",
+    "internal_marks",
+    "quiz_score",
+    "lms_logins",
+    "activity_drop"
+  ],
+  "metrics": {
+    "accuracy": 0.9308,
+    "precision": 0.9306,
+    "recall": 0.9437,
+    "f1": 0.9371,
+    "roc_auc": 0.979
+  },
+  "confusion_matrix": {
+    "true_negatives": 54,
+    "false_positives": 5,
+    "false_negatives": 4,
+    "true_positives": 67
+  },
+  "feature_importances": {
+    "internal_marks": 0.2921,
+    "assignment_missed": 0.2785,
+    "quiz_score": 0.167,
+    "assignment_delay_days": 0.0823,
+    "lms_logins": 0.0722,
+    "attendance_pct": 0.0598,
+    "activity_drop": 0.0401,
+    "attendance_trend": 0.0079
+  },
+  "evaluation_rationale": "Recall is prioritized because failing to intervene with an at-risk student (False Negative) has much higher institutional and educational costs than extra outreach to a safe student (False Positive). Precision is actively monitored to prevent teacher notification fatigue."
+}

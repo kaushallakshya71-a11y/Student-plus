@@ -1,0 +1,29 @@
+# OS & Cache
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db-journal
+students.db
+
+# Archives & Backups
+backup/
+*.zip
+
+# Root-level report / paper / slide drafts & outputs
+/*.pdf
+/*.docx
+/*.pptx
+/*.tex
+/*_preview.html
+/paper_figures/
+/build_full_project_report.py
+/capture_all_ui_screenshots.py
+/compile_*.py
+/count_words.py
+/create_*.py
+/generate_*.py
+/update_*.py
+/verify_latex.py
+/*_crop.png
+/test_ui_*.png
